@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Колесо подарков</title>
+  <style>
+    :root {
+      --bg-color: #0b241d;
+      --text-color: #f7eed6;
+      --accent: #d4af37;
+      --card-bg: rgba(16, 46, 37, 0.88);
+      --border-color: rgba(212, 175, 55, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 40px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 255, 255, 0.72);
+      user-select: none;
+      animation-name: fall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+      50% { transform: translateY(50vh) translateX(18px) rotate(180deg); }
+      100% { transform: translateY(110vh) translateX(-10px) rotate(360deg); }
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .app {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      opacity: 0.86;
+      max-width: 440px;
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: min(360px, 88vw);
+      height: min(360px, 88vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid var(--accent);
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+    }
+
+    .wheel-outer {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      padding: 10px;
+      background: linear-gradient(145deg, #f3d678, #b88a1e, #f7e39c, #8c6510);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.48),
+        0 0 0 4px rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    canvas#wheel {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .bulbs {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .bulb {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff6d1;
+      box-shadow: 0 0 8px #ffd76a, 0 0 14px #ffb700;
+      top: 50%;
+      left: 50%;
+      transform-origin: center;
+      animation: twinkle 1.8s infinite ease-in-out alternate;
+    }
+
+    .bulb:nth-child(even) {
+      animation-delay: 0.9s;
+      background: #ffe0e0;
+      box-shadow: 0 0 8px #ff6b6b, 0 0 14px #d62828;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.55; transform: translate(-50%, -50%) var(--pos) scale(0.85); }
+      100% { opacity: 1; transform: translate(-50%, -50%) var(--pos) scale(1.15); }
+    }
+
+    .wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #f2e8cf);
+      border: 4px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.15s ease;
+    }
+
+    .wheel-center:hover:not(:disabled) {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .wheel-center:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #d4af37, #b3861e);
+      color: #141414;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 36px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
+      margin-bottom: 18px;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 18px 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .status-label {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      margin-bottom: 10px;
+    }
+
+    .timer {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .time-unit {
+      min-width: 68px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .time-val {
+      display: block;
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .time-name {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.78;
+    }
+
+    .available-text {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #a8f0c6;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #132c24;
+      color: #f7eed6;
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: left;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.25rem;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: inherit;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.85rem;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+
+    .field-group input[type="text"],
+    .field-group input[type="datetime-local"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(0, 0, 0, 0.25);
+      color: #fff;
+      font-size: 0.92rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .sector-card {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .sector-card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sector-card input[type="color"] {
+      width: 42px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 0.82rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 150px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #141414;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: transparent;
+      color: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .win-modal {
+      text-align: center;
+    }
+
+    .win-symbol {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: #fff8e7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid var(--accent);
+      overflow: hidden;
+    }
+
+    .win-symbol img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-container" id="snowContainer"></div>
+  <canvas id="confetti"></canvas>
+
+  <div class="top-controls">
+    <button class="icon-btn" id="soundToggle" type="button">🔊 Звук</button>
+    <button class="icon-btn" id="openSettings" type="button">⚙️ Настройки</button>
+  </div>
+
+  <main class="app">
+    <div class="badge" id="badgeText">Зимний сезон</div>
+    <h1 id="titleText">Колесо подарков</h1>
+    <p class="subtitle" id="subtitleText">Крути колесо, чтобы узнать, какой подарок открыть в выбранный день.</p>
+
+    <div class="wheel-stage">
+      <div class="pointer"></div>
+      <div class="wheel-outer">
+        <div class="bulbs" id="bulbs"></div>
+        <canvas id="wheel" width="680" height="680"></canvas>
+        <button class="wheel-center" id="centerSpin" type="button" aria-label="Крутить колесо"></button>
+      </div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" type="button">Крутить колесо</button>
+
+    <div class="status-box">
+      <div class="status-label" id="statusLabel">До следующего подарка:</div>
+      <div class="timer" id="timerBox">
+        <div class="time-unit"><span class="time-val" id="tDays">00</span><span class="time-name">дней</span></div>
+        <div class="time-unit"><span class="time-val" id="tHours">00</span><span class="time-name">часов</span></div>
+        <div class="time-unit"><span class="time-val" id="tMins">00</span><span class="time-name">мин</span></div>
+        <div class="time-unit"><span class="time-val" id="tSecs">00</span><span class="time-name">сек</span></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Модальное окно выигрыша -->
+  <div class="modal-backdrop" id="winModalBackdrop">
+    <div class="modal win-modal">
+      <div class="modal-header">
+        <h2>Выпал подарок!</h2>
+        <button class="close-btn" id="closeWinModal" type="button">×</button>
+      </div>
+      <div class="win-symbol" id="winSymbolBox"></div>
+      <h3 id="winTitle" style="font-size: 1.5rem; margin-bottom: 8px;"></h3>
+      <p id="winDate" style="opacity: 0.8; margin-bottom: 18px;"></p>
+      <button class="btn-primary" id="okWinModal" type="button">Отлично</button>
+    </div>
+  </div>
+
+  <!-- Модальное окно настроек -->
+  <div class="modal-backdrop" id="settingsBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Настройки колеса</h2>
+        <button class="close-btn" id="closeSettings" type="button">×</button>
+      </div>
+
+      <div class="field-group">
+        <label>Метка сверху</label>
+        <input type="text" id="cfgBadge" />
+      </div>
+      <div class="field-group">
+        <label>Заголовок</label>
+        <input type="text" id="cfgTitle" />
+      </div>
+      <div class="field-group">
+        <label>Подзаголовок</label>
+        <input type="text" id="cfgSubtitle" />
+      </div>
+
+      <div class="row-2">
+        <div class="field-group">
+          <label>Цвет фона</label>
+          <input type="color" id="cfgBgColor" style="width:100%;height:38px;" />
+        </div>
+        <div class="field-group">
+          <label>Цвет текста</label>
+          <input type="color" id="cfgTextColor" style="width:100%;height:38px;" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Пресеты темы</label>
+        <div class="presets">
+          <button class="preset-btn" type="button" data-bg="#0b241d" data-fg="#f7eed6">Хвойный</button>
+          <button class="preset-btn" type="button" data-bg="#2b0d14" data-fg="#ffe8dc">Бордо</button>
+          <button class="preset-btn" type="button" data-bg="#0f1c33" data-fg="#eef4ff">Зимняя ночь</button>
+          <button class="preset-btn" type="button" data-bg="#f6efe2" data-fg="#1d2b24">Светлый крем</button>
+        </div>
+      </div>
+
+      <div id="sectorsConfig"></div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="saveSettings" type="button">Сохранить</button>
+        <button class="btn-secondary" id="resetOpened" type="button">Сбросить открытые</button>
+        <button class="btn-secondary" id="resetDefaults" type="button">По умолчанию</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gift_wheel_ny_v1';
+
+    const DEFAULT_STATE = {
+      badge: 'Зимний сезон',
+      title: 'Колесо подарков',
+      subtitle: 'Крути колесо, чтобы узнать, какой подарок открыть в выбранный день.',
+      bgColor: '#0b241d',
+      textColor: '#f7eed6',
+      soundEnabled: true,
+      rotation: 0,
+      openedIds: [],
+      items: [
+        { id: 0, symbol: 'tree', name: 'Подарок 1', color: '#1b5e46', date: '2027-01-14T00:00', customImage: '' },
+        { id: 1, symbol: 'heart', name: 'Подарок 2', color: '#9e2a3b', date: '2027-01-29T00:00', customImage: '' },
+        { id: 2, symbol: 'bell', name: 'Подарок 3', color: '#b8861e', date: '2027-02-13T00:00', customImage: '' },
+        { id: 3, symbol: 'star', name: 'Подарок 4', color: '#24476e', date: '2027-02-28T00:00', customImage: '' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          items: DEFAULT_STATE.items.map((def, i) => ({ ...def, ...(parsed.items?.[i] || {}) }))
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    let isSpinning = false;
+    let audioCtx = null;
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function applyTheme() {
+      document.documentElement.style.setProperty('--bg-color', state.bgColor);
+      document.documentElement.style.setProperty('--text-color', state.textColor);
+      document.getElementById('badgeText').textContent = state.badge;
+      document.getElementById('titleText').textContent = state.title;
+      document.getElementById('subtitleText').textContent = state.subtitle;
+      document.getElementById('soundToggle').textContent = state.soundEnabled ? '🔊 Звук' : '🔇 Без звука';
+    }
+
+    // Огоньки по ободу
+    const bulbsEl = document.getElementById('bulbs');
+    const bulbCount = 24;
+    const radiusPx = 171;
+    for (let i = 0; i < bulbCount; i++) {
+      const angle = (i / bulbCount) * Math.PI * 2;
+      const x = Math.cos(angle) * radiusPx;
+      const y = Math.sin(angle) * radiusPx;
+      const bulb = document.createElement('div');
+      bulb.className = 'bulb';
+      bulb.style.setProperty('--pos', `translate(${x}px, ${y}px)`);
+      bulbsEl.appendChild(bulb);
+    }
+
+    // Снежинки
+    const snowEl = document.getElementById('snowContainer');
+    for (let i = 0; i < 28; i++) {
+      const flake = document.createElement('div');
+      flake.className = 'snowflake';
+      flake.textContent = '❄';
+      flake.style.left = Math.random() * 100 + '%';
+      flake.style.fontSize = (10 + Math.random() * 12) + 'px';
+      flake.style.animationDuration = (7 + Math.random() * 10) + 's';
+      flake.style.animationDelay = (-Math.random() * 12) + 's';
+      snowEl.appendChild(flake);
+    }
+
+    function drawSymbol(ctx, symbol, size) {
+      ctx.save();
+      ctx.fillStyle = '#fff8e7';
+      ctx.strokeStyle = '#fff8e7';
+      ctx.lineWidth = size * 0.08;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (symbol === 'tree') {
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.55);
+        ctx.lineTo(size * 0.42, -size * 0.05);
+        ctx.lineTo(size * 0.2, -size * 0.05);
+        ctx.lineTo(size * 0.5, size * 0.42);
+        ctx.lineTo(-size * 0.5, size * 0.42);
+        ctx.lineTo(-size * 0.2, -size * 0.05);
+        ctx.lineTo(-size * 0.42, -size * 0.05);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-size * 0.1, size * 0.42, size * 0.2, size * 0.18);
+      } else if (symbol === 'heart') {
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.48);
+        ctx.bezierCurveTo(-size * 0.65, size * 0.05, -size * 0.55, -size * 0.55, 0, -size * 0.18);
+        ctx.bezierCurveTo(size * 0.55, -size * 0.55, size * 0.65, size * 0.05, 0, size * 0.48);
+        ctx.fill();
+      } else if (symbol === 'bell') {
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.42, size * 0.32);
+        ctx.quadraticCurveTo(-size * 0.38, -size * 0.42, 0, -size * 0.45);
+        ctx.quadraticCurveTo(size * 0.38, -size * 0.42, size * 0.42, size
