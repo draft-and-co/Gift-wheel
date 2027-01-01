@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Колесо подарков — Зимний сюрприз</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #1d3e00;
+            --text-color: #f8f2f3;
+            --accent-pink: #e2a5b0;
+            --accent-burgundy: #750213;
+            --accent-forest: #1d3e00;
+            --accent-brown: #691b06;
+            --accent-ice: #accedb;
+            --card-bg: rgba(255, 255, 255, 0.08);
+            --card-border: rgba(226, 165, 176, 0.35);
+            --muted-color: rgba(248, 242, 243, 0.78);
+            --chip-bg: rgba(172, 206, 219, 0.14);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            transition: background-color 0.35s ease, color 0.35s ease;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Ambient winter glow using #accedb and #e2a5b0 */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            background:
+                radial-gradient(circle at 18% 16%, rgba(172, 206, 219, 0.22), transparent 44%),
+                radial-gradient(circle at 82% 82%, rgba(226, 165, 176, 0.18), transparent 46%),
+                radial-gradient(circle at 50% 50%, rgba(117, 2, 19, 0.14), transparent 62%);
+        }
+
+        /* Falling snow canvas behind UI */
+        #snowCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        /* Confetti canvas above everything */
+        #confettiCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 80;
+        }
+
+        .app-layer {
+            position: relative;
+            z-index: 3;
+        }
+
+        .theme-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            box-shadow:
+                0 28px 65px -20px rgba(0, 0, 0, 0.55),
+                inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+
+        .theme-muted {
+            color: var(--muted-color);
+        }
+
+        .theme-chip {
+            background-color: var(--chip-bg);
+            color: var(--text-color);
+            border: 1px solid rgba(226, 165, 176, 0.35);
+        }
+
+        .theme-btn-ghost {
+            background-color: var(--chip-bg);
+            color: var(--text-color);
+            border: 1px solid rgba(226, 165, 176, 0.35);
+            transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+        }
+
+        .theme-btn-ghost:hover {
+            border-color: rgba(226, 165, 176, 0.85);
+            background-color: rgba(226, 165, 176, 0.2);
+            transform: translateY(-1px);
+        }
+
+        .theme-btn-ghost:active {
+            transform: translateY(0);
+        }
+
+        /* Spin button in #750213 with #e2a5b0 highlights */
+        .spin-btn {
+            background: linear-gradient(135deg, #750213 0%, #99081d 52%, #691b06 100%);
+            color: #f8f2f3;
+            border: 2px solid #e2a5b0;
+            box-shadow:
+                0 12px 30px -8px rgba(117, 2, 19, 0.65),
+                inset 0 1px 0 rgba(226, 165, 176, 0.55);
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+
+        .spin-btn:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow:
+                0 16px 36px -8px rgba(226, 165, 176, 0.45),
+                inset 0 1px 0 rgba(255, 255, 255, 0.5);
+        }
+
+        .spin-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .spin-btn:disabled {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--muted-color);
+            border-color: rgba(172, 206, 219, 0.3);
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Pointer tick animation */
+        @keyframes pointerTick {
+            0% { transform: translateX(-50%) rotate(0deg); }
+            45% { transform: translateX(-50%) rotate(-13deg); }
+            100% { transform: translateX(-50%) rotate(0deg); }
+        }
+
+        .pointer-ticking {
+            animation: pointerTick 0.12s ease-out;
+        }
+
+        /* Gentle floating animation for festive decorations */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px) rotate(var(--rot, 0deg)); }
+            50% { transform: translateY(-7px) rotate(var(--rot, 0deg)); }
+        }
+
+        .deco-float {
+            animation: gentleFloat 4.8s ease-in-out infinite;
+        }
+
+        .deco-float-slow {
+            animation: gentleFloat 6.2s ease-in-out infinite;
+        }
+
+        /* Modal transitions */
+        .modal-backdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-panel {
+            transform: translateY(16px) scale(0.97);
+            transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .modal-backdrop.active .modal-panel {
+            transform: translateY(0) scale(1);
+        }
+
+        /* Wheel stage */
+        .wheel-stage {
+            position: relative;
+            width: 100%;
+            max-width: 390px;
+            aspect-ratio: 1 / 1;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 420px) {
+            .wheel-stage {
+                max-width: 300px;
+            }
+        }
+
+        .timer-cell {
+            background-color: rgba(172, 206, 219, 0.14);
+            border: 1px solid rgba(172, 206, 219, 0.35);
+        }
+
+        /* Color input circle */
+        input[type="color"] {
+            -webkit-appearance: none;
+            appearance: none;
+            border: none;
+            padding: 0;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid rgba(0, 0, 0, 0.18);
+            border-radius: 9999px;
+        }
+        input[type="color"]::-moz-color-swatch {
+            border: 2px solid rgba(0, 0, 0, 0.18);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen antialiased selection:bg-[#e2a5b0] selection:text-[#1d3e00]">
+
+    <!-- Soft falling snow canvas -->
+    <canvas id="snowCanvas"></canvas>
+
+    <!-- Celebratory confetti canvas -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Background Corner Festive Decorations (Desktop / Tablet) -->
+    <div class="fixed inset-0 pointer-events-none z-[2] overflow-hidden" aria-hidden="true">
+        <!-- Bottom-left Snowman -->
+        <svg class="hidden md:block fixed bottom-3 left-4 lg:left-10 w-28 lg:w-36 h-auto drop-shadow-2xl deco-float-slow" style="--rot:-3deg;" viewBox="0 0 140 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Snow shadow -->
+            <ellipse cx="70" cy="149" rx="46" ry="8" fill="#accedb" opacity="0.35"/>
+            <!-- Bottom body -->
+            <circle cx="70" cy="116" r="34" fill="#f8f2f3" stroke="#accedb" stroke-width="3"/>
+            <!-- Middle body -->
+            <circle cx="70" cy="74" r="24" fill="#f8f2f3" stroke="#accedb" stroke-width="3"/>
+            <!-- Buttons -->
+            <circle cx="70" cy="70" r="3" fill="#691b06"/>
+            <circle cx="70" cy="82" r="3" fill="#691b06"/>
+            <circle cx="70" cy="108" r="3.2" fill="#750213"/>
+            <!-- Scarf -->
+            <path d="M47 58 Q70 67 93 58 L95 66 Q70 75 45 66 Z" fill="#750213" stroke="#e2a5b0" stroke-width="1.5"/>
+            <path d="M77 65 L86 92 L74 94 L68 68 Z" fill="#750213" stroke="#e2a5b0" stroke-width="1.5"/>
+            <line x1="74" y1="88" x2="84" y2="86" stroke="#e2a5b0" stroke-width="2.5"/>
+            <!-- Head -->
+            <circle cx="70" cy="40" r="19" fill="#f8f2f3" stroke="#accedb" stroke-width="3"/>
+            <!-- Eyes -->
+            <circle cx="63" cy="36" r="2.6" fill="#1d3e00"/>
+            <circle cx="77" cy="36" r="2.6" fill="#1d3e00"/>
+            <!-- Carrot nose -->
+            <polygon points="70,40 87,43 70,47" fill="#d96b27" stroke="#691b06" stroke-width="1.2" stroke-linejoin="round"/>
+            <!-- Rosy cheeks -->
+            <circle cx="58" cy="43" r="3.5" fill="#e2a5b0" opacity="0.8"/>
+            <circle cx="82" cy="43" r="3.5" fill="#e2a5b0" opacity="0.8"/>
+            <!-- Smile -->
+            <path d="M62 49 Q70 54 78 49" stroke="#691b06" stroke-width="2" stroke-linecap="round"/>
+            <!-- Hat -->
+            <rect x="46" y="21" width="48" height="6" rx="3" fill="#691b06"/>
+            <rect x="54" y="4" width="32" height="19" rx="4" fill="#691b06"/>
+            <rect x="54" y="16" width="32" height="5" fill="#e2a5b0"/>
+            <!-- Twig arms -->
+            <path d="M46 72 L24 58 M31 62 L27 52 M46 72 L22 72" stroke="#691b06" stroke-width="3.5" stroke-linecap="round"/>
+            <path d="M94 72 L116 58 M109 62 L113 52" stroke="#691b06" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Bottom-right Gift Boxes Cluster -->
+        <svg class="hidden md:block fixed bottom-3 right-4 lg:right-10 w-32 lg:w-40 h-auto drop-shadow-2xl deco-float" style="--rot:2deg; animation-delay: 1s;" viewBox="0 0 160 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="80" cy="118" rx="68" ry="8" fill="#accedb" opacity="0.3"/>
+            <!-- Back tall icy blue gift -->
+            <rect x="20" y="38" width="52" height="74" rx="5" fill="#accedb" stroke="#1d3e00" stroke-width="2.5"/>
+            <rect x="16" y="30" width="60" height="12" rx="4" fill="#90bacb" stroke="#1d3e00" stroke-width="2.5"/>
+            <rect x="41" y="30" width="10" height="82" fill="#750213"/>
+            <rect x="20" y="66" width="52" height="9" fill="#750213"/>
+            <!-- Bow -->
+            <path d="M46 30 C32 16 24 22 34 30 Z" fill="#e2a5b0" stroke="#750213" stroke-width="2"/>
+            <path d="M46 30 C60 16 68 22 58 30 Z" fill="#e2a5b0" stroke="#750213" stroke-width="2"/>
+            <!-- Front burgundy gift -->
+            <rect x="64" y="58" width="62" height="58" rx="5" fill="#750213" stroke="#e2a5b0" stroke-width="2.2"/>
+            <rect x="60" y="50" width="70" height="12" rx="4" fill="#8f0c20" stroke="#e2a5b0" stroke-width="2.2"/>
+            <rect x="90" y="50" width="10" height="66" fill="#e2a5b0"/>
+            <rect x="64" y="78" width="62" height="9" fill="#e2a5b0"/>
+            <circle cx="95" cy="48" r="6" fill="#accedb" stroke="#750213" stroke-width="2"/>
+            <path d="M95 48 C81 33 73 40 85 48 Z" fill="#e2a5b0" stroke="#750213" stroke-width="1.8"/>
+            <path d="M95 48 C109 33 117 40 105 48 Z" fill="#e2a5b0" stroke="#750213" stroke-width="1.8"/>
+            <!-- Small brown gift on right -->
+            <rect x="114" y="80" width="34" height="36" rx="4" fill="#691b06" stroke="#accedb" stroke-width="2"/>
+            <rect x="127" y="80" width="8" height="36" fill="#accedb"/>
+        </svg>
+
+        <!-- Top-left Candy Cane -->
+        <svg class="hidden sm:block fixed top-20 left-3 lg:left-12 w-14 lg:w-20 h-auto drop-shadow-xl deco-float" style="--rot:-18deg;" viewBox="0 0 80 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#f8f2f3" stroke-width="16" stroke-linecap="round"/>
+            <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#750213" stroke-width="16" stroke-dasharray="11 13" stroke-linecap="butt"/>
+            <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#e2a5b0" stroke-width="16" stroke-dasharray="4 20" stroke-dashoffset="-9" stroke-linecap="butt"/>
+            <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#691b06" stroke-width="1.5" opacity="0.25" stroke-linecap="round"/>
+        </svg>
+
+        <!-- Top-right Candy Cane -->
+        <svg class="hidden sm:block fixed top-24 right-3 lg:right-12 w-14 lg:w-20 h-auto drop-shadow-xl deco-float-slow" style="--rot:20deg; animation-delay: 0.7s;" viewBox="0 0 80 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <g transform="translate(80,0) scale(-1,1)">
+                <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#f8f2f3" stroke-width="16" stroke-linecap="round"/>
+                <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#750213" stroke-width="16" stroke-dasharray="11 13" stroke-linecap="butt"/>
+                <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#accedb" stroke-width="16" stroke-dasharray="4 20" stroke-dashoffset="-9" stroke-linecap="butt"/>
+            </g>
+        </svg>
+    </div>
+
+    <!-- Header Controls -->
+    <header class="app-layer w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-2 flex items-center justify-between gap-3">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full theme-chip text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-[#e2a5b0] animate-pulse" id="headerStatusDot"></span>
+            <span id="headerStatusText">Готово к вращению</span>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Sound Toggle Button -->
+            <button id="soundToggleBtn" type="button"
+                class="theme-btn-ghost inline-flex items-center justify-center w-10 h-10 sm:w-auto sm:px-3.5 sm:gap-2 rounded-full text-sm font-medium cursor-pointer"
+                title="Включить / выключить звук" aria-label="Переключить звук">
+                <span id="soundIcon" class="flex items-center"></span>
+                <span id="soundLabel" class="hidden sm:inline text-xs font-semibold">Звук вкл.</span>
+            </button>
+
+            <!-- Settings Button -->
+            <button id="openSettingsBtn" type="button"
+                class="theme-btn-ghost inline-flex items-center gap-2 px-3.5 h-10 rounded-full text-xs sm:text-sm font-semibold cursor-pointer">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+                <span>Настройки</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Centered Content -->
+    <main class="app-layer flex-1 w-full flex flex-col items-center justify-center px-4 sm:px-6 py-4 sm:py-8">
+        <section class="relative w-full max-w-xl theme-card rounded-3xl p-6 sm:p-9 flex flex-col items-center text-center">
+            <!-- Small cute candy cane sticker on card corner -->
+            <svg class="hidden sm:block absolute -top-5 -left-4 w-11 h-auto drop-shadow-lg -rotate-12 pointer-events-none" viewBox="0 0 80 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#f8f2f3" stroke-width="18" stroke-linecap="round"/>
+                <path d="M56 110 V40 C56 22 44 12 30 12 C18 12 10 21 10 34" stroke="#750213" stroke-width="18" stroke-dasharray="11 13" stroke-linecap="butt"/>
+            </svg>
+
+            <!-- Small cute gift box sticker on card corner -->
+            <svg class="hidden sm:block absolute -top-5 -right-4 w-12 h-auto drop-shadow-lg rotate-12 pointer-events-none" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <rect x="10" y="24" width="44" height="32" rx="4" fill="#e2a5b0" stroke="#750213" stroke-width="2.5"/>
+                <rect x="7" y="18" width="50" height="9" rx="3" fill="#accedb" stroke="#750213" stroke-width="2.5"/>
+                <rect x="28" y="18" width="8" height="38" fill="#750213"/>
+                <path d="M32 18 C20 6 14 14 25 18 Z" fill="#750213"/>
+                <path d="M32 18 C44 6 50 14 39 18 Z" fill="#750213"/>
+            </svg>
+
+            <!-- Editable Eyebrow Badge -->
+            <div id="heroEyebrow" class="inline-flex items-center gap-2 px-4 py-1 rounded-full text-xs font-bold uppercase tracking-widest theme-chip mb-3">
+                С новой годой!
+            </div>
+
+            <!-- Editable Main Title -->
+            <h1 id="heroTitle" class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                Колесо любимчиковости
+            </h1>
+
+            <!-- Editable Subtitle -->
+            <p id="heroSubtitle" class="mt-2.5 text-sm sm:text-base theme-muted max-w-md leading-relaxed">
+                Легенды гласят, что только истинный любимец может крутить колесо в назначенный час и получать свои подарочки
+            </p>
+
+            <!-- Wheel Stage -->
+            <div class="wheel-stage mt-7 mb-6 select-none">
+                <!-- Pointer Arrow at top in #750213 / #e2a5b0 -->
+                <div id="wheelPointer" class="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20 drop-shadow-lg pointer-events-none">
+                    <svg width="40" height="44" viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20 42L4 12C2.6 9.2 4.6 6 7.8 6H32.
