@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Колесо подарков</title>
+  <style>
+    :root {
+      --bg-color: #0b241d;
+      --text-color: #f7eed6;
+      --accent: #d4af37;
+      --card-bg: rgba(16, 46, 37, 0.88);
+      --border-color: rgba(212, 175, 55, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 40px;
+      position: relative;
+      overflow-x: hidden;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 255, 255, 0.72);
+      user-select: none;
+      animation-name: fall;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+
+    @keyframes fall {
+      0% { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+      50% { transform: translateY(50vh) translateX(18px) rotate(180deg); }
+      100% { transform: translateY(110vh) translateX(-10px) rotate(360deg); }
+    }
+
+    .top-controls {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text-color);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .app {
+      position: relative;
+      z-index: 5;
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: rgba(212, 175, 55, 0.12);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.12;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      opacity: 0.86;
+      max-width: 440px;
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+
+    .wheel-stage {
+      position: relative;
+      width: min(360px, 88vw);
+      height: min(360px, 88vw);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 12;
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 32px solid var(--accent);
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+    }
+
+    .wheel-outer {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      padding: 10px;
+      background: linear-gradient(145deg, #f3d678, #b88a1e, #f7e39c, #8c6510);
+      box-shadow:
+        0 18px 40px rgba(0, 0, 0, 0.48),
+        0 0 0 4px rgba(255, 255, 255, 0.08);
+      position: relative;
+    }
+
+    canvas#wheel {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+      transition: transform 0.04s linear;
+    }
+
+    .bulbs {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      pointer-events: none;
+    }
+
+    .bulb {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fff6d1;
+      box-shadow: 0 0 8px #ffd76a, 0 0 14px #ffb700;
+      transform: translate(-50%, -50%);
+      animation: twinkle 1.8s infinite ease-in-out alternate;
+    }
+
+    .bulb:nth-child(even) {
+      animation-delay: 0.9s;
+      background: #ffe0e0;
+      box-shadow: 0 0 8px #ff6b6b, 0 0 14px #d62828;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.55; transform: translate(-50%, -50%) scale(0.85); }
+      100% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+    }
+
+    .wheel-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #f2e8cf);
+      border: 4px solid var(--accent);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      cursor: pointer;
+      z-index: 10;
+      transition: transform 0.15s ease;
+    }
+
+    .wheel-center:hover:not(:disabled) {
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+
+    .wheel-center:disabled {
+      cursor: not-allowed;
+      opacity: 0.85;
+    }
+
+    .spin-btn {
+      background: linear-gradient(135deg, #d4af37, #b3861e);
+      color: #141414;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 36px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, filter 0.2s ease, opacity 0.2s ease;
+      margin-bottom: 18px;
+    }
+
+    .spin-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+
+    .spin-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .status-box {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 18px 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+
+    .status-label {
+      font-size: 0.9rem;
+      opacity: 0.85;
+      margin-bottom: 10px;
+    }
+
+    .timer {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .time-unit {
+      min-width: 68px;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.26);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .time-val {
+      display: block;
+      font-size: 1.55rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+
+    .time-name {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.78;
+    }
+
+    .available-text {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #a8f0c6;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 540px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #132c24;
+      color: #f7eed6;
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      text-align: left;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h2 {
+      font-size: 1.25rem;
+    }
+
+    .close-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: inherit;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .field-group {
+      margin-bottom: 14px;
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.85rem;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+
+    .field-group input[type="text"],
+    .field-group input[type="datetime-local"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(0, 0, 0, 0.25);
+      color: #fff;
+      font-size: 0.92rem;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .preset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .sector-card {
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .sector-card-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .sector-card input[type="color"] {
+      width: 42px;
+      height: 36px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+      font-size: 0.82rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      flex: 1;
+      min-width: 150px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #141414;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: transparent;
+      color: inherit;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+
+    .win-modal {
+      text-align: center;
+    }
+
+    .win-symbol {
+      width: 92px;
+      height: 92px;
+      margin: 0 auto 14px;
+      border-radius: 50%;
+      background: #fff8e7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 4px solid var(--accent);
+      overflow: hidden;
+    }
+
+    .win-symbol img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    canvas#confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+    }
+  </style>
+</head>
+<body>
+  <div class="snow-container" id="snowContainer"></div>
+  <canvas id="confetti"></canvas>
+
+  <div class="top-controls">
+    <button class="icon-btn" id="soundToggle" type="button">🔊 Звук</button>
+    <button class="icon-btn" id="openSettings" type="button">⚙️ Настройки</button>
+  </div>
+
+  <main class="app">
+    <div class="badge" id="badgeText">Зимний сезон</div>
+    <h1 id="titleText">Колесо подарков</h1>
+    <p class="subtitle" id="subtitleText">Крути колесо, чтобы узнать, какой подарок открыть в выбранный день.</p>
+
+    <div class="wheel-stage">
+      <div class="pointer"></div>
+      <div class="wheel-outer">
+        <div class="bulbs" id="bulbs"></div>
+        <canvas id="wheel" width="680" height="680"></canvas>
+        <button class="wheel-center" id="centerSpin" type="button" aria-label="Крутить колесо"></button>
+      </div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" type="button">Крутить колесо</button>
+
+    <div class="status-box">
+      <div class="status-label" id="statusLabel">До следующего подарка:</div>
+      <div class="timer" id="timerBox">
+        <div class="time-unit"><span class="time-val" id="tDays">00</span><span class="time-name">дней</span></div>
+        <div class="time-unit"><span class="time-val" id="tHours">00</span><span class="time-name">часов</span></div>
+        <div class="time-unit"><span class="time-val" id="tMins">00</span><span class="time-name">мин</span></div>
+        <div class="time-unit"><span class="time-val" id="tSecs">00</span><span class="time-name">сек</span></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="winModalBackdrop">
+    <div class="modal win-modal">
+      <div class="modal-header">
+        <h2>Выпал подарок!</h2>
+        <button class="close-btn" id="closeWinModal" type="button">×</button>
+      </div>
+      <div class="win-symbol" id="winSymbolBox"></div>
+      <h3 id="winTitle" style="font-size: 1.5rem; margin-bottom: 8px;"></h3>
+      <p id="winDate" style="opacity: 0.8; margin-bottom: 18px;"></p>
+      <button class="btn-primary" id="okWinModal" type="button">Отлично</button>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="settingsBackdrop">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Настройки колеса</h2>
+        <button class="close-btn" id="closeSettings" type="button">×</button>
+      </div>
+
+      <div class="field-group">
+        <label>Метка сверху</label>
+        <input type="text" id="cfgBadge" />
+      </div>
+      <div class="field-group">
+        <label>Заголовок</label>
+        <input type="text" id="cfgTitle" />
+      </div>
+      <div class="field-group">
+        <label>Подзаголовок</label>
+        <input type="text" id="cfgSubtitle" />
+      </div>
+
+      <div class="row-2">
+        <div class="field-group">
+          <label>Цвет фона</label>
+          <input type="color" id="cfgBgColor" style="width:100%;height:38px;" />
+        </div>
+        <div class="field-group">
+          <label>Цвет текста</label>
+          <input type="color" id="cfgTextColor" style="width:100%;height:38px;" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Пресеты темы</label>
+        <div class="presets">
+          <button class="preset-btn" type="button" data-bg="#0b241d" data-fg="#f7eed6">Хвойный</button>
+          <button class="preset-btn" type="button" data-bg="#2b0d14" data-fg="#ffe8dc">Бордо</button>
+          <button class="preset-btn" type="button" data-bg="#0f1c33" data-fg="#eef4ff">Зимняя ночь</button>
+          <button class="preset-btn" type="button" data-bg="#f6efe2" data-fg="#1d2b24">Светлый крем</button>
+        </div>
+      </div>
+
+      <div id="sectorsConfig"></div>
+
+      <div class="modal-actions">
+        <button class="btn-primary" id="saveSettings" type="button">Сохранить</button>
+        <button class="btn-secondary" id="resetOpened" type="button">Сбросить открытые</button>
+        <button class="btn-secondary" id="resetDefaults" type="button">По умолчанию</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gift_wheel_ny_v1';
+
+    const DEFAULT_STATE = {
+      badge: 'Зимний сезон',
+      title: 'Колесо подарков',
+      subtitle: 'Крути колесо, чтобы узнать, какой подарок открыть в выбранный день.',
+      bgColor: '#0b241d',
+      textColor: '#f7eed6',
+      soundEnabled: true,
+      rotation: 0,
+      openedIds: [],
+      items: [
+        { id: 0, symbol: 'tree', name: 'Подарок 1', color: '#1b5e46', date: '2027-01-14T00:00', customImage: '' },
+        { id: 1, symbol: 'heart', name: 'Подарок 2', color: '#9e2a3b', date: '2027-01-29T00:00', customImage: '' },
+        { id: 2, symbol: 'bell', name: 'Подарок 3', color: '#b8861e', date: '2027-02-13T00:00', customImage: '' },
+        { id: 3, symbol: 'star', name: 'Подарок 4', color: '#24476e', date: '2027-02-28T00:00', customImage: '' }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          items: DEFAULT_STATE.items.map((def, i) => ({ ...def, ...(parsed.items?.[i] || {}) }))
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    let isSpinning = false;
+    let audioCtx = null;
+    const imageCache = {};
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Игнорируем переполнение localStorage при крупных картинках
+      }
+    }
+
+    function applyTheme() {
+      document.documentElement.style.setProperty('--bg-color', state.bgColor);
+      document.documentElement.style.setProperty('--text-color', state.textColor);
+      document.getElementById('badgeText').textContent = state.badge;
+      document.getElementById('titleText').textContent = state.title;
+      document.getElementById('subtitleText').textContent = state.subtitle;
+      document.getElementById('soundToggle').textContent = state.soundEnabled ? '🔊 Звук' : '🔇 Без звука';
+    }
+
+    // Огоньки по ободу (адаптивно в % от размера контейнера)
+    const bulbsEl = document.getElementById('bulbs');
+    const bulbCount = 24;
+    const radiusPct = 47.2;
+    for (let i = 0; i < bulbCount; i++) {
+      const angle = (i / bulbCount) * Math.PI * 2;
+      const x = 50 + Math.cos(angle) * radiusPct;
+      const y = 50 + Math.sin(angle) * radiusPct;
+      const bulb = document.createElement('div');
+      bulb.className = 'bulb';
+      bulb.style.left = `${x}%`;
+      bulb.style.top = `${y}%`;
+      bulb.style.animationDelay = `${(i % 2 === 0 ? 0 : 0.9) + (i * 0.03)}s`;
+      bulbsEl.appendChild(bulb);
+    }
+
+    // Снежинки
+    const snowEl = document.getElementById('snowContainer');
+    for (let i = 0; i < 28; i++) {
+      const flake = document.createElement('div');
+      flake.className = 'snowflake';
+      flake.textContent = '❄';
+      flake.style.left = Math.random() * 100 + '%';
+      flake.style.fontSize = (10 + Math.random() * 12) + 'px';
+      flake.style.animationDuration = (7 + Math.random() * 10) + 's';
+      flake.style.animationDelay = (-Math.random() * 12) + 's';
+      snowEl.appendChild(flake);
+    }
+
+    function playTick() {
+      if (!state.soundEnabled) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(760, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.045);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.05);
+      } catch {}
+    }
+
+    function playWin() {
+      if (!state.soundEnabled) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          const t = audioCtx.currentTime + idx * 0.09;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.08, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.36);
+        });
+      } catch {}
+    }
+
+    function drawSymbol(ctx, symbol, size) {
+      ctx.save();
+      ctx.fillStyle = '#fff8e7';
+      ctx.strokeStyle = '#fff8e7';
+      ctx.lineWidth = size * 0.08;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (symbol === 'tree') {
+        ctx.beginPath();
+        ctx.moveTo(0, -size * 0.55);
+        ctx.lineTo(size * 0.42, -size * 0.05);
+        ctx.lineTo(size * 0.2, -size * 0.05);
+        ctx.lineTo(size * 0.5, size * 0.42);
+        ctx.lineTo(-size * 0.5, size * 0.42);
+        ctx.lineTo(-size * 0.2, -size * 0.05);
+        ctx.lineTo(-size * 0.42, -size * 0.05);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillRect(-size * 0.1, size * 0.42, size * 0.2, size * 0.18);
+      } else if (symbol === 'heart') {
+        ctx.beginPath();
+        ctx.moveTo(0, size * 0.48);
+        ctx.bezierCurveTo(-size * 0.65, size * 0.05, -size * 0.55, -size * 0.55, 0, -size * 0.18);
+        ctx.bezierCurveTo(size * 0.55, -size * 0.55, size * 0.65, size * 0.05, 0, size * 0.48);
+        ctx.fill();
+      } else if (symbol === 'bell') {
+        ctx.beginPath();
+        ctx.moveTo(-size * 0.42, size * 0.32);
+        ctx.quadraticCurveTo(-size * 0.38, -size * 0.42, 0, -size * 0.45);
+        ctx.quadraticCurveTo(size * 0.38, -size * 0.42, size * 0.42, size * 0.32);
+        ctx.lineTo(size * 0.54, size * 0.44);
+        ctx.lineTo(-size * 0.54, size * 0.44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, size * 0.54, size * 0.11, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? size * 0.55 : size * 0.24;
+          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const x = Math.cos(a) * r;
+          const y = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function getSymbolHtml(item) {
+      if (item.customImage) {
+        return `<img src="${item.customImage}" alt="${item.name}" />`;
+      }
+      const map = { tree: '🎄', heart: '❤️', bell: '🔔', star: '⭐' };
+      return `<span style="font-size:44px;line-height:1;">${map[item.symbol] || '🎁'}</span>`;
+    }
+
+    const canvas = document.getElementById('wheel');
+    const ctx = canvas.getContext('2d');
+
+    function drawWheel() {
+      const items = state.items;
+      const n = items.length;
+      const arc = (Math.PI * 2) / n;
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const r = cx - 8;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate((state.rotation * Math.PI) / 180);
+
+      for (let i = 0; i < n; i++) {
+        const item = items[i];
+        const start = i * arc - Math.PI / 2;
+        const end = start + arc;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, r, start, end);
+        ctx.closePath();
+        ctx.fillStyle = item.color || '#1b5e46';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = 'rgba(255, 248, 231, 0.38)';
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(start + arc / 2);
+        ctx.translate(r * 0.62, 0);
+        ctx.rotate(Math.PI / 2);
+
+        if (item.customImage) {
+          let img = imageCache[item.id];
+          if (!img || img.src !== item.customImage) {
+            img = new Image();
+            img.src = item.customImage;
+            img.onload = () => drawWheel();
+            imageCache[item.id] = img;
+          }
+          if (img.complete && img.naturalWidth > 0) {
+            const imgSize = 72;
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(0, -14, imgSize / 2, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(img, -imgSize / 2, -14 - imgSize / 2, imgSize, imgSize);
+            ctx.restore();
+          }
+        } else {
+          ctx.save();
+          ctx.translate(0, -18);
+          drawSymbol(ctx, item.symbol, 58);
+          ctx.restore();
+        }
+
+        ctx.fillStyle = '#fff8e7';
+        ctx.font = '700 22px -apple-system, BlinkMacSystemFont, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.name || `Подарок ${i + 1}`, 0, 34);
+
+        if (state.openedIds.includes(item.id)) {
+          ctx.fillStyle = 'rgba(212, 175, 55, 0.92)';
+          ctx.font = '700 14px -apple-system, BlinkMacSystemFont, sans-serif';
+          ctx.fillText('✓ открыто', 0, 60);
+        }
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    function getWinningIndex(rotationDeg) {
+      const n = state.items.length;
+      const arcDeg = 360 / n;
+      const normalized = ((rotationDeg % 360) + 360) % 360;
+      const pointerAngle = (360 - normalized) % 360;
+      return Math.floor(pointerAngle / arcDeg) % n;
+    }
+
+    // Конфетти
+    const confettiCanvas = document.getElementById('confetti');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+    let confettiRaf = null;
+
+    function launchConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+      const colors = ['#d4af37', '#ff6b6b', '#a8f0c6', '#fff8e7', '#6ec6ff'];
+      confettiParticles = Array.from({ length: 110 }, () => ({
+        x: Math.random() * confettiCanvas.width,
+        y: -20 - Math.random() * 140,
+        w: 6 + Math.random() * 8,
+        h: 4 + Math.random() * 6,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 2.5 + Math.random() * 4.5,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.2,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      }));
+
+      cancelAnimationFrame(confettiRaf);
+      function step() {
+        cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        confettiParticles.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.rot += p.vRot;
+          cCtx.save();
+          cCtx.translate(p.x, p.y);
+          cCtx.rotate(p.rot);
+          cCtx.fillStyle = p.color;
+          cCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          cCtx.restore();
+        });
+        confettiParticles = confettiParticles.filter((p) => p.y < confettiCanvas.height + 30);
+        if (confettiParticles.length > 0) {
+          confettiRaf = requestAnimationFrame(step);
+        } else {
+          cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+      step();
+    }
+
+    function spinWheel() {
+      if (isSpinning) return;
+      isSpinning = true;
+      document.getElementById('spinBtn').disabled = true;
+      document.getElementById('centerSpin').disabled = true;
+
+      const startRot = state.rotation;
+      const extraSpins = 5 + Math.floor(Math.random() * 3);
+      const randomOffset = Math.random() * 360;
+      const targetRot = startRot + extraSpins * 360 + randomOffset;
+      const duration = 4200;
+      const startTime = performance.now();
+      let lastTickIndex = getWinningIndex(startRot);
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3.2);
+        state.rotation = startRot + (targetRot - startRot) * eased;
+        drawWheel();
+
+        const currentIdx = getWinningIndex(state.rotation);
+        if (currentIdx !== lastTickIndex) {
+          lastTickIndex = currentIdx;
+          playTick();
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          state.rotation = targetRot % 360;
+          drawWheel();
+          isSpinning = false;
+          document.getElementById('spinBtn').disabled = false;
+          document.getElementById('centerSpin').disabled = false;
+
+          const winIdx = getWinningIndex(state.rotation);
+          const item = state.items[winIdx];
+          if (!state.openedIds.includes(item.id)) {
+            state.openedIds.push(item.id);
+          }
+          saveState();
+          drawWheel();
+          playWin();
+          launchConfetti();
+          openWinModal(item);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    function openWinModal(item) {
+      document.getElementById('winSymbolBox').innerHTML = getSymbolHtml(item);
+      document.getElementById('winTitle').textContent = item.name || `Подарок ${item.id + 1}`;
+      const dateStr = item.date
+        ? new Date(item.date).toLocaleString('ru-RU', { dateStyle: 'long', timeStyle: 'short' })
+        : '';
+      document.getElementById('winDate').textContent = dateStr ? `Дата подарка: ${dateStr}` : '';
+      document.getElementById('winModalBackdrop').classList.add('open');
+    }
+
+    function updateTimer() {
+      const now = Date.now();
+      const futureDates = state.items
+        .map((it) => ({ item: it, ts: new Date(it.date).getTime() }))
+        .filter((x) => !Number.isNaN(x.ts) && x.ts > now)
+        .sort((a, b) => a.ts - b.ts);
+
+      const labelEl = document.getElementById('statusLabel');
+      const timerEl = document.getElementById('timerBox');
+
+      if (futureDates.length === 0) {
+        labelEl.textContent = 'Все даты наступили';
+        timerEl.innerHTML = '<div class="available-text">🎁 Подарки можно открывать!</div>';
+        return;
+      }
+
+      const next = futureDates[0];
+      const diff = Math.max(0, next.ts - now);
+      const days = Math.floor(diff / 86400000);
+      const hours = Math.floor((diff % 86400000) / 3600000);
+      const mins = Math.floor((diff % 3600000) / 60000);
+      const secs = Math.floor((diff % 60000) / 1000);
+
+      labelEl.textContent = `До подарка «${next.item.name}»:`;
+      if (!document.getElementById('tDays')) {
+        timerEl.innerHTML = `
+          <div class="time-unit"><span class="time-val" id="tDays">00</span><span class="time-name">дней</span></div>
+          <div class="time-unit"><span class="time-val" id="tHours">00</span><span class="time-name">часов</span></div>
+          <div class="time-unit"><span class="time-val" id="tMins">00</span><span class="time-name">мин</span></div>
+          <div class="time-unit"><span class="time-val" id="tSecs">00</span><span class="time-name">сек</span></div>
+        `;
+      }
+      document.getElementById('tDays').textContent = String(days).padStart(2, '0');
+      document.getElementById('tHours').textContent = String(hours).padStart(2, '0');
+      document.getElementById('tMins').textContent = String(mins).padStart(2, '0');
+      document.getElementById('tSecs').textContent = String(secs).padStart(2, '0');
+    }
+
+    // Настройки
+    function renderSectorsConfig() {
+      const wrap = document.getElementById('sectorsConfig');
+      wrap.innerHTML = state.items.map((item, idx) => `
+        <div class="sector-card">
+          <div class="sector-card-top">
+            <input type="color" data-idx="${idx}" class="cfg-color" value="${item.color}" />
+            <input type="text" data-idx="${idx}" class="cfg-name" value="${item.name}" placeholder="Название подарка" style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(0,0,0,0.25);color:#fff;" />
+          </div>
+          <div class="field-group" style="margin-bottom:6px;">
+            <label>Дата открытия</label>
+            <input type="datetime-local" data-idx="${idx}" class="cfg-date" value="${item.date || ''}" />
+          </div>
+          <div class="upload-row">
+            <label style="margin:0;">Своя картинка:</label>
+            <input type="file" accept="image/*" data-idx="${idx}" class="cfg-img" />
+            ${item.customImage ? `<button type="button" class="preset-btn cfg-clear-img" data-idx="${idx}">Убрать фото</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('.cfg-img').forEach((input) => {
+        input.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const idx = Number(e.target.dataset.idx);
+          const reader = new FileReader();
+          reader.onload = () => {
+            state.items[idx].customImage = reader.result;
+            renderSectorsConfig();
+          };
+          reader.readAsDataURL(file);
+        });
+      });
+
+      wrap.querySelectorAll('.cfg-clear-img').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.idx);
+          state.items[idx].customImage = '';
+          renderSectorsConfig();
+        });
+      });
+    }
+
+    document.getElementById('openSettings').addEventListener('click', () => {
+      document.getElementById('cfgBadge').value = state.badge;
+      document.getElementById('cfgTitle').value = state.title;
+      document.getElementById('cfgSubtitle').value = state.subtitle;
+      document.getElementById('cfgBgColor').value = state.bgColor;
+      document.getElementById('cfgTextColor').value = state.textColor;
+      renderSectorsConfig();
+      document.getElementById('settingsBackdrop').classList.add('open');
+    });
+
+    document.querySelectorAll('.preset-btn[data-bg]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('cfgBgColor').value = btn.dataset.bg;
+        document.getElementById('cfgTextColor').value = btn.dataset.fg;
+      });
+    });
+
+    document.getElementById('saveSettings').addEventListener('click', () => {
+      state.badge = document.getElementById('cfgBadge').value.trim() || DEFAULT_STATE.badge;
+      state.title = document.getElementById('cfgTitle').value.trim() || DEFAULT_STATE.title;
+      state.subtitle = document.getElementById('cfgSubtitle').value.trim() || DEFAULT_STATE.subtitle;
+      state.bgColor = document.getElementById('cfgBgColor').value;
+      state.textColor = document.getElementById('cfgTextColor').value;
+
+      document.querySelectorAll('.cfg-color').forEach((el) => {
+        state.items[Number(el.dataset.idx)].color = el.value;
+      });
+      document.querySelectorAll('.cfg-name').forEach((el) => {
+        state.items[Number(el.dataset.idx)].name = el.value.trim() || `Подарок ${Number(el.dataset.idx) + 1}`;
+      });
+      document.querySelectorAll('.cfg-date').forEach((el) => {
+        state.items[Number(el.dataset.idx)].date = el.value;
+      });
+
+      saveState();
+      applyTheme();
+      drawWheel();
+      updateTimer();
+      document.getElementById('settingsBackdrop').classList.remove('open');
+    });
+
+    document.getElementById('resetOpened').addEventListener('click', () => {
+      state.openedIds = [];
+      saveState();
+      drawWheel();
+    });
+
+    document.getElementById('resetDefaults').addEventListener('click', () => {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      applyTheme();
+      drawWheel();
+      updateTimer();
+      document.getElementById('settingsBackdrop').classList.remove('open');
+    });
+
+    document.getElementById('closeSettings').addEventListener('click', () => {
+      document.getElementById('settingsBackdrop').classList.remove('open');
+    });
+    document.getElementById('closeWinModal').addEventListener('click', () => {
+      document.getElementById('winModalBackdrop').classList.remove('open');
+    });
+    document.getElementById('okWinModal').addEventListener('click', () => {
+      document.getElementById('winModalBackdrop').classList.remove('open');
+    });
+
+    document.getElementById('soundToggle').addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      applyTheme();
+    });
+
+    document.getElementById('spinBtn').addEventListener('click', spinWheel);
+    document.getElementById('centerSpin').addEventListener('click', spinWheel);
+
+    applyTheme();
+    drawWheel();
+    updateTimer();
+    setInterval(updateTimer, 1000);
+  </script>
+</body>
+</html>
